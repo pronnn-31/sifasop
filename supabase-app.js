@@ -223,3 +223,52 @@ function renderExtra() {
   qa('#adminWorkspace .notice, #adminWorkspace .sig-muted, #page-certificates .panel-head span, #page-users .notice, #page-users .panel-head span').forEach(el => el.style.display = 'none');
 }
 wrap('renderMaintenance', renderExtra);
+
+// ===== CRUD jenis peralatan (di dalam form peralatan) =====
+(() => {
+  const select = document.getElementById('crudEquipmentType');
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const list = el('div');
+  const input = el('input', { className: 'form-control form-control-sm', placeholder: 'Nama jenis baru' });
+  const addButton = el('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'Tambah' });
+  const panel = el('div', { className: 'border rounded p-2 mt-2 d-none' }, list, el('div', { className: 'd-flex gap-2 mt-2' }, input, addButton));
+  const toggle = el('button', { type: 'button', className: 'btn btn-link btn-sm px-0', textContent: 'Kelola jenis peralatan', onclick: () => panel.classList.toggle('d-none') });
+  select.after(toggle, panel);
+
+  async function load(selected = select.value) {
+    const types = must(await db.from('equipment_types').select('name').order('name')).map(t => t.name);
+    select.replaceChildren(...types.map(n => new Option(n, n)));
+    select.value = types.includes(selected) ? selected : types[0] || '';
+    list.replaceChildren(...types.map(name => el('div', { className: 'd-flex align-items-center gap-2 py-1' },
+      el('span', { className: 'flex-grow-1', textContent: name }),
+      el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Ubah', onclick: () => rename(name) }),
+      el('button', { type: 'button', className: 'btn btn-sm btn-outline-danger', textContent: 'Hapus', onclick: () => remove(name) }))));
+  }
+
+  async function run(action, selected) {
+    try {
+      await queue;
+      const changed = must(await action().select());
+      if (!changed.length) throw new Error('Anda tidak berhak mengubah data ini.');
+      await loadAll(); refresh(); renderDetailTab('spec');
+      await load(selected);
+    } catch (e) {
+      alert(e.code === '23505' ? 'Jenis itu sudah ada.' : e.code === '23503' ? 'Jenis masih dipakai peralatan. Ubah dulu jenis peralatan tersebut.' : 'Gagal: ' + e.message);
+    }
+  }
+  const add = () => { const name = input.value.trim(); if (name) run(() => db.from('equipment_types').insert({ name }), name).then(() => input.value = ''); };
+  const rename = old => {
+    const name = prompt('Nama jenis baru:', old)?.trim();
+    if (name && name !== old) run(() => db.from('equipment_types').update({ name }).eq('name', old), select.value === old ? name : select.value);
+  };
+  const remove = name => { if (confirm(`Hapus jenis "${name}"?`)) run(() => db.from('equipment_types').delete().eq('name', name)); };
+  addButton.onclick = add;
+  input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+
+  const open = window.openEquipmentModal;
+  window.openEquipmentModal = (code, index = null) => {
+    open(code, index);
+    panel.classList.add('d-none');
+    load(index === null ? select.value : stationEquipment[code]?.[index]?.type).catch(e => alert('Gagal memuat jenis: ' + e.message));
+  };
+})();
