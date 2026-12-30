@@ -79,12 +79,16 @@ async function loadLayouts(rows) {
   });
 }
 
+let uploading = false;
 window.saveStationLayout = async e => {
   e.preventDefault();
   const code = document.getElementById('layoutStationCode').value, file = document.getElementById('layoutFile').files[0];
-  if (role !== 'Admin' || !file) return;
+  if (role !== 'Admin' || !file || uploading) return;
+  const button = e.target.querySelector('[type=submit]');
+  uploading = true; if (button) button.disabled = true;
   try {
-    const version = (stationLayoutStore[code]?.current?.version || 0) + 1;
+    const last = must(await db.from('layouts').select('version').eq('station_code', code).order('version', { ascending: false }).limit(1));
+    const version = (last[0]?.version || 0) + 1;
     const path = `${code}/${newId()}-${file.name.replace(/[^\w.-]/g, '_')}`;
     must(await db.storage.from('layouts').upload(path, file));
     must(await db.from('layouts').insert({ station_code: code, version, name: file.name.replace(/[<>"]/g, ''), mime: file.type, path, note: document.getElementById('layoutNote').value.trim() }));
@@ -93,6 +97,7 @@ window.saveStationLayout = async e => {
     bootstrap.Modal.getInstance(document.getElementById('layoutCrudModal')).hide();
     renderDetailTab('layout');
   } catch (err) { alert('Gagal mengunggah: ' + err.message); }
+  finally { uploading = false; if (button) button.disabled = false; }
 };
 
 async function start(user) {
