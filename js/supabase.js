@@ -270,7 +270,7 @@ loadAll = async () => {
 // Form dialog serbaguna. fields: [key, label, type | opsi]
 function form(title, fields, data, onSave) {
   const d = document.createElement('dialog');
-  d.style.cssText = 'border:0;border-radius:12px;width:min(480px,94vw);padding:20px';
+  d.style.cssText = 'border:0;border-radius:12px;width:min(480px,94vw);max-height:90vh;overflow:auto;padding:20px';
   d.innerHTML = `<form><h5>${title}</h5>${fields
     .map(
       ([k, label, t = 'text']) =>
@@ -282,7 +282,9 @@ function form(title, fields, data, onSave) {
                 return `<option value="${esc(v)}" ${v === data[k] ? 'selected' : ''}>${esc(n)}</option>`;
               })
               .join('')}</select>`
-          : `<input name="${k}" type="${t}" class="form-control" value="${esc(data[k])}">`),
+          : t === 'checkbox'
+            ? `<input name="${k}" type="checkbox" class="form-check-input d-block">`
+            : `<input name="${k}" type="${t}" class="form-control" ${t === 'file' ? 'accept="application/pdf,.pdf"' : `value="${esc(data[k])}"`}>`),
     )
     .join('')}
     <div class="text-end mt-3"><button type="button" class="btn btn-light me-2">Batal</button><button class="btn btn-primary">Simpan</button></div></form>`;
@@ -293,7 +295,9 @@ function form(title, fields, data, onSave) {
   d.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
-    Object.keys(v).forEach((k) => (v[k] = v[k].trim() || null));
+    Object.keys(v).forEach((k) => typeof v[k] === 'string' && (v[k] = v[k].trim() || null));
+    const save = e.submitter;
+    if (save) save.disabled = true;
     try {
       await onSave(v);
       d.close();
@@ -301,38 +305,10 @@ function form(title, fields, data, onSave) {
       refresh();
     } catch (err) {
       alert('Gagal: ' + err.message);
+      if (save) save.disabled = false;
     }
   };
 }
-
-window.editCert = (id) => {
-  const c = certs.find((x) => x.id === id) || {};
-  const names = ['Uji pertama', 'Uji berkala 1', 'Uji berkala 2'];
-  form(
-    'Sertifikat',
-    [
-      ['location', 'Lokasi'],
-      ['infra', 'Jenis prasarana'],
-      ['station_code', 'Stasiun terkait', stationOpts()],
-      ...names.flatMap((n, i) => [
-        [`no${i + 1}`, `${n}: nomor`],
-        [`owner${i + 1}`, `${n}: pemilik`],
-        [`year${i + 1}`, `${n}: tahun`, 'number'],
-      ]),
-    ],
-    c,
-    async (v) =>
-      must(id ? await db.from('certificates').update(v).eq('id', id) : await db.from('certificates').insert(v)),
-  );
-};
-const remove = async (table, id) => {
-  if (!confirm('Hapus data ini?')) return;
-  const { error } = await db.from(table).delete().eq('id', id);
-  if (error) return alert(error.message);
-  await loadAll();
-  refresh();
-};
-window.delCert = (id) => remove('certificates', id);
 
 window.addChange = () =>
   form(
