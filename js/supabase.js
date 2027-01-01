@@ -150,20 +150,45 @@ window.logUserAction = (action, module = 'Pemeriksaan & Perawatan') => {
     .then(({ error }) => error && console.error(error));
 };
 
+// Hanya http(s) yang diterima; mengembalikan '' jika tidak valid
+function safeUrl(value) {
+  try {
+    const u = new URL(String(value || '').trim());
+    return ['http:', 'https:'].includes(u.protocol) ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+// Tautan Google Drive/Docs diubah ke bentuk pratinjau agar bisa ditampilkan di halaman
+function embedUrl(value) {
+  const url = safeUrl(value);
+  if (!url) return '';
+  const u = new URL(url);
+  if (u.hostname === 'drive.google.com') {
+    const folder = u.pathname.match(/\/folders\/([\w-]+)/)?.[1];
+    if (folder) return `https://drive.google.com/embeddedfolderview?id=${folder}#list`;
+    const id = u.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] || u.searchParams.get('id');
+    if (id && /^[\w-]+$/.test(id)) return `https://drive.google.com/file/d/${id}/preview`;
+  }
+  if (u.hostname === 'docs.google.com') {
+    const m = u.pathname.match(/^\/(document|spreadsheets|presentation)\/d\/([\w-]{20,})/);
+    if (m) return `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
+  }
+  return url;
+}
+const isImageUrl = (url) => /\.(png|jpe?g|webp|gif)(\?|#|$)/i.test(url);
+
 async function loadLayouts(rows) {
   Object.keys(stationLayoutStore).forEach((k) => delete stationLayoutStore[k]);
   if (!rows.length) return;
-  const urls = must(
-    await db.storage.from('layouts').createSignedUrls(
-      rows.map((r) => r.path),
-      3600,
-    ),
-  );
-  rows.forEach((r, i) => {
+  const files = rows.filter((r) => !safeUrl(r.path)).map((r) => r.path);
+  const urls = files.length ? must(await db.storage.from('layouts').createSignedUrls(files, 3600)) : [];
+  const signed = new Map(files.map((p, i) => [p, urls[i].signedUrl]));
+  rows.forEach((r) => {
     const d = (stationLayoutStore[r.station_code] ||= { current: null, logs: [] });
     const date = new Date(r.created_at).toLocaleString('id-ID');
     if (d.current) d.logs.push({ ...d.current, archivedAt: date });
-    d.current = { version: r.version, name: r.name, mime: r.mime, note: r.note, date, data: urls[i].signedUrl };
+    d.current = { version: r.version, name: r.name, mime: r.mime, note: r.note, date, data: signed.get(r.path) || embedUrl(r.path) };
   });
 }
 
@@ -290,6 +315,19 @@ function form(title, fields, data, onSave) {
     <div class="text-end mt-3"><button type="button" class="btn btn-light me-2">Batal</button><button class="btn btn-primary">Simpan</button></div></form>`;
   document.body.append(d);
   d.showModal();
+  // pilihan "sumber berkas": tampilkan hanya isian yang relevan
+  d.querySelectorAll('select[name^="mode"]').forEach((select) => {
+    const n = select.name.slice(4);
+    const toggle = () =>
+      ['file', 'link'].forEach((kind) => {
+        const input = d.querySelector(`[name="${kind}${n}"]`);
+        const hidden = select.value !== (kind === 'file' ? 'pdf' : 'link');
+        input.hidden = input.previousElementSibling.hidden = hidden;
+        input.disabled = hidden;
+      });
+    select.addEventListener('change', toggle);
+    toggle();
+  });
   d.addEventListener('close', () => d.remove());
   d.querySelector('[type=button]').onclick = () => d.close();
   d.querySelector('form').onsubmit = async (e) => {

@@ -43,6 +43,41 @@
     }
   };
   const pdfBtn = (path) => (path ? btn('<i class="bi bi-file-earmark-pdf"></i> PDF', `openPdf('${esc(path)}')`) : '');
+  const linkBtn = (link) =>
+    safeUrl(link)
+      ? `<a class="btn btn-sm btn-outline-secondary me-1" href="${esc(safeUrl(link))}" target="_blank" rel="noopener"><i class="bi bi-link-45deg"></i> Tautan</a>`
+      : '';
+  const needLink = (value) => {
+    const url = safeUrl(value);
+    if (!url) throw new Error('Tautan harus diawali http:// atau https://');
+    return url;
+  };
+
+  // pratinjau langsung di halaman, seperti layout emplasemen
+  async function previews(items) {
+    const list = items.filter((x) => x.path || safeUrl(x.link));
+    if (!list.length) return '';
+    const paths = list.filter((x) => x.path).map((x) => x.path);
+    let signed = new Map();
+    if (paths.length) {
+      const { data, error } = await db.storage.from(BUCKET).createSignedUrls(paths, 3600);
+      if (error) return `<div class="notice mt-3">Gagal memuat pratinjau: ${esc(error.message)}</div>`;
+      signed = new Map(paths.map((p, i) => [p, data[i].signedUrl]));
+    }
+    return list
+      .map((x) => {
+        const src = x.path ? signed.get(x.path) : embedUrl(x.link);
+        const open = x.path ? src : safeUrl(x.link);
+        if (!src) return '';
+        const style = 'border:1px solid #dbe3ee;border-radius:10px;background:#fff';
+        const view =
+          !x.path && isImageUrl(src)
+            ? `<img src="${esc(src)}" alt="${esc(x.title)}" loading="lazy" style="max-width:100%;max-height:650px;${style}">`
+            : `<iframe src="${esc(src)}" title="${esc(x.title)}" loading="lazy" style="width:100%;height:650px;${style}"></iframe>`;
+        return `<div class="panel p-3 mt-3"><div class="d-flex justify-content-between align-items-center gap-2 mb-2"><b>${esc(x.title)}</b><a class="btn btn-sm btn-outline-primary" href="${esc(open)}" target="_blank" rel="noopener">Buka di tab baru</a></div>${view}</div>`;
+      })
+      .join('');
+  }
 
   // ---------- sertifikat ----------
   const certsOf = (a) =>
@@ -69,16 +104,35 @@
           [`no${i + 1}`, `${n}: nomor`],
           [`owner${i + 1}`, `${n}: pemilik`],
           [`year${i + 1}`, `${n}: tahun`, 'number'],
-          [`file${i + 1}`, `${n}: PDF${old?.['pdf' + (i + 1)] ? ' (pilih untuk mengganti)' : ''}`, 'file'],
-          ...(old?.['pdf' + (i + 1)] ? [[`del${i + 1}`, `${n}: hapus PDF tersimpan`, 'checkbox']] : []),
+          [
+            `mode${i + 1}`,
+            `${n}: sumber berkas`,
+            [
+              ['', 'Tanpa berkas'],
+              ['pdf', 'Unggah PDF'],
+              ['link', 'Hyperlink'],
+            ],
+          ],
+          [`file${i + 1}`, `${n}: PDF${old?.['pdf' + (i + 1)] ? ' (kosongkan jika tetap)' : ''}`, 'file'],
+          [`link${i + 1}`, `${n}: alamat tautan`, 'url'],
         ]),
       ],
-      data,
+      {
+        ...data,
+        ...Object.fromEntries([1, 2, 3].map((i) => ['mode' + i, old?.['pdf' + i] ? 'pdf' : old?.['link' + i] ? 'link' : ''])),
+      },
       async (v) => {
         const added = [],
           obsolete = [];
         const files = [1, 2, 3].map((i) => v['file' + i]);
-        files.filter(hasFile).forEach(checkPdf);
+        // periksa semua isian sebelum mengunggah apa pun
+        for (const i of [1, 2, 3]) {
+          if (v['mode' + i] === 'link') v['link' + i] = needLink(v['link' + i]);
+          else v['link' + i] = null;
+          if (v['mode' + i] !== 'pdf') continue;
+          if (hasFile(files[i - 1])) checkPdf(files[i - 1]);
+          else if (!old?.['pdf' + i]) throw new Error(`${UJI[i - 1]}: pilih berkas PDF.`);
+        }
         try {
           for (const i of [1, 2, 3]) {
             const file = files[i - 1];
@@ -86,12 +140,12 @@
               v['pdf' + i] = await upload('sertifikat', file);
               added.push(v['pdf' + i]);
               obsolete.push(old?.['pdf' + i]);
-            } else if (v['del' + i]) {
+            } else if (v['mode' + i] !== 'pdf') {
               v['pdf' + i] = null;
               obsolete.push(old?.['pdf' + i]);
             }
             delete v['file' + i];
-            delete v['del' + i];
+            delete v['mode' + i];
           }
           const t = db.from('certificates');
           must(await (old ? t.update(v).eq('id', id) : t.insert(v)).select().single());
@@ -119,20 +173,32 @@
     }
   };
 
-  function certTab(a) {
+  async function certTab(a) {
+    const box = document.getElementById('detailContent');
     const rows = certsOf(a)
       .flatMap((c) => {
-        const filled = [1, 2, 3].filter((i) => c['no' + i] || c['pdf' + i] || c['year' + i]);
+        const filled = [1, 2, 3].filter((i) => c['no' + i] || c['pdf' + i] || c['link' + i] || c['year' + i]);
         const list = filled.length ? filled : [1];
         return list.map(
           (i, n) =>
-            `<tr><td><b>${esc(c.infra)}</b><div class="small text-secondary">${UJI[i - 1]}</div></td><td>${esc(c['no' + i]) || '—'}</td><td>${esc(c['owner' + i]) || '—'}</td><td>${esc(c['year' + i]) || '—'}</td><td>${pdfBtn(c['pdf' + i]) || '<span class="signal sig-muted">Belum ada</span>'}</td><td>${
+            `<tr><td><b>${esc(c.infra)}</b><div class="small text-secondary">${UJI[i - 1]}</div></td><td>${esc(c['no' + i]) || '—'}</td><td>${esc(c['owner' + i]) || '—'}</td><td>${esc(c['year' + i]) || '—'}</td><td>${pdfBtn(c['pdf' + i]) + linkBtn(c['link' + i]) || '<span class="signal sig-muted">Belum ada</span>'}</td><td>${
               isAdmin() && n === 0 ? btn('Edit', `editCert(${c.id},'${a.code}')`) + btn('Hapus', `delCert(${c.id})`) : ''
             }</td></tr>`,
         );
       })
       .join('');
-    return `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="panel-title">Sertifikat · ${esc(a.station)}</div>${isAdmin() ? `<button class="btn btn-primary" onclick="editCert(undefined,'${a.code}')">Tambah sertifikat</button>` : ''}</div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Jenis</th><th>Nomor sertifikat</th><th>Pemilik</th><th>Tahun</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="text-center text-secondary py-3">Belum ada sertifikat.</td></tr>'}</tbody></table></div>`;
+    const html = `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="panel-title">Sertifikat · ${esc(a.station)}</div>${isAdmin() ? `<button class="btn btn-primary" onclick="editCert(undefined,'${a.code}')">Tambah sertifikat</button>` : ''}</div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Jenis</th><th>Nomor sertifikat</th><th>Pemilik</th><th>Tahun</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="text-center text-secondary py-3">Belum ada sertifikat.</td></tr>'}</tbody></table></div>`;
+    box.innerHTML = html;
+    const shown = await previews(
+      certsOf(a).flatMap((c) =>
+        [1, 2, 3].map((i) => ({
+          title: `${c.infra || 'Sertifikat'} · ${UJI[i - 1]} ${c['no' + i] || ''}`,
+          path: c['pdf' + i],
+          link: c['link' + i],
+        })),
+      ),
+    );
+    if (activeTab === 'cert' && selectedStation?.code === a.code) box.innerHTML = html + shown;
   }
 
   // ---------- dokumen ----------
@@ -150,10 +216,13 @@
     const rows = docs
       .map(
         (d) =>
-          `<tr><td>${esc(d.category)}</td><td><b>${esc(d.title)}</b><div class="small text-secondary">${esc(d.file_name)}</div></td><td>${esc(d.doc_number) || '—'}</td><td>${dateFmt(d.doc_date)}</td><td>${pdfBtn(d.path)}${isAdmin() ? btn('Edit', `editDoc(${d.id})`) + btn('Hapus', `delDoc(${d.id})`) : ''}</td></tr>`,
+          `<tr><td>${esc(d.category)}</td><td><b>${esc(d.title)}</b><div class="small text-secondary">${esc(d.file_name || d.link)}</div></td><td>${esc(d.doc_number) || '—'}</td><td>${dateFmt(d.doc_date)}</td><td>${pdfBtn(d.path)}${linkBtn(d.link)}${isAdmin() ? btn('Edit', `editDoc(${d.id})`) + btn('Hapus', `delDoc(${d.id})`) : ''}</td></tr>`,
       )
       .join('');
-    box.innerHTML = `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="panel-title">Dokumen · ${esc(a.station)}</div>${isAdmin() ? '<button class="btn btn-primary" onclick="editDoc()">Tambah dokumen</button>' : ''}</div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Kategori</th><th>Judul</th><th>Nomor</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="text-center text-secondary py-3">Belum ada dokumen.</td></tr>'}</tbody></table></div>`;
+    const html = `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div class="panel-title">Dokumen · ${esc(a.station)}</div>${isAdmin() ? '<button class="btn btn-primary" onclick="editDoc()">Tambah dokumen</button>' : ''}</div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Kategori</th><th>Judul</th><th>Nomor</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="text-center text-secondary py-3">Belum ada dokumen.</td></tr>'}</tbody></table></div>`;
+    box.innerHTML = html;
+    const shown = await previews(docs.map((d) => ({ title: d.title, path: d.path, link: d.link })));
+    if (activeTab === 'docs' && selectedStation?.code === a.code) box.innerHTML = html + shown;
   }
 
   window.editDoc = (id) => {
@@ -167,13 +236,26 @@
         ['title', 'Judul dokumen'],
         ['doc_number', 'Nomor dokumen'],
         ['doc_date', 'Tanggal dokumen', 'date'],
-        ['file', old ? 'Ganti PDF (opsional)' : 'Berkas PDF (maks. 10 MB)', 'file'],
+        [
+          'mode',
+          'Sumber berkas',
+          [
+            ['pdf', 'Unggah PDF'],
+            ['link', 'Hyperlink'],
+          ],
+        ],
+        ['file', old?.path ? 'Ganti PDF (kosongkan jika tetap)' : 'Berkas PDF (maks. 10 MB)', 'file'],
+        ['link', 'Alamat tautan', 'url'],
       ],
-      old || {},
+      { ...old, mode: old?.link ? 'link' : 'pdf' },
       async (v) => {
-        const { file, ...row } = v;
+        const { file, mode, ...row } = v;
         if (!row.title) throw new Error('Judul wajib diisi.');
-        if (!old && !hasFile(file)) throw new Error('Pilih berkas PDF.');
+        if (mode === 'link') Object.assign(row, { link: needLink(row.link), path: null, file_name: null });
+        else {
+          row.link = null;
+          if (!old?.path && !hasFile(file)) throw new Error('Pilih berkas PDF.');
+        }
         let added;
         if (hasFile(file)) {
           checkPdf(file);
@@ -189,7 +271,7 @@
           await drop([added]);
           throw err;
         }
-        if (added) await drop([old?.path]);
+        if (added || mode === 'link') await drop([old?.path]);
         logUserAction(`${old ? 'Mengubah' : 'Menambahkan'} dokumen ${row.title} (${code})`, 'Dokumen');
       },
     );
@@ -208,11 +290,79 @@
     }
   };
 
+  // ---------- layout emplasemen: file atau hyperlink ----------
+  const fileInput = document.getElementById('layoutFile');
+  const fileBox = fileInput.parentElement;
+  fileBox.insertAdjacentHTML(
+    'beforebegin',
+    '<div class="mb-3"><label class="form-label fw-bold">Sumber layout</label><select id="layoutMode" class="form-select"><option value="file">Unggah file</option><option value="link">Hyperlink</option></select></div>',
+  );
+  fileBox.insertAdjacentHTML(
+    'afterend',
+    '<div class="mb-3" hidden><label class="form-label fw-bold">Alamat tautan layout</label><input id="layoutLink" type="url" class="form-control" placeholder="https://drive.google.com/file/d/…"></div>',
+  );
+  const mode = document.getElementById('layoutMode'),
+    linkInput = document.getElementById('layoutLink');
+  const toggleLayout = () => {
+    const isLink = mode.value === 'link';
+    fileBox.hidden = isLink;
+    linkInput.parentElement.hidden = !isLink;
+    fileInput.required = !isLink;
+    linkInput.required = isLink;
+  };
+  mode.onchange = toggleLayout;
+  const openLayout = window.openLayoutModal;
+  window.openLayoutModal = (code) => {
+    mode.value = 'file';
+    linkInput.value = '';
+    toggleLayout();
+    openLayout(code);
+  };
+  const saveFileLayout = window.saveStationLayout;
+  let savingLink = false;
+  window.saveStationLayout = async (e) => {
+    if (mode.value !== 'link') return saveFileLayout(e);
+    e.preventDefault();
+    if (!isAdmin() || savingLink) return;
+    savingLink = true;
+    try {
+      const code = document.getElementById('layoutStationCode').value;
+      const url = needLink(linkInput.value);
+      const last = must(
+        await db
+          .from('layouts')
+          .select('version')
+          .eq('station_code', code)
+          .order('version', { ascending: false })
+          .limit(1),
+      );
+      const version = (last[0]?.version || 0) + 1;
+      must(
+        await db.from('layouts').insert({
+          station_code: code,
+          version,
+          name: 'Tautan layout',
+          mime: isImageUrl(url) ? 'image/link' : 'link',
+          path: url,
+          note: document.getElementById('layoutNote').value.trim(),
+        }),
+      );
+      logUserAction(`Memperbarui layout ${code} ke versi ${version}`, 'Layout Emplasemen');
+      await loadAll();
+      bootstrap.Modal.getInstance(document.getElementById('layoutCrudModal')).hide();
+      window.renderDetailTab('layout');
+    } catch (err) {
+      alert('Gagal menyimpan: ' + err.message);
+    } finally {
+      savingLink = false;
+    }
+  };
+
   // ---------- sambungan ke halaman ----------
   const baseRender = window.renderDetailTab;
   window.renderDetailTab = (key) => {
     activeTab = key;
-    if (key === 'cert') document.getElementById('detailContent').innerHTML = certTab(selectedStation);
+    if (key === 'cert') certTab(selectedStation);
     else if (key === 'docs') docsTab(selectedStation);
     else baseRender(key);
   };
@@ -224,8 +374,8 @@
   wrap('renderMaintenance', () => {
     [...document.querySelectorAll('#page-certificates tbody tr')].forEach((tr, n) =>
       [1, 2, 3].forEach((i) => {
-        const path = certs[n]?.['pdf' + i];
-        if (path) tr.cells[i * 3].insertAdjacentHTML('beforeend', '<div>' + pdfBtn(path) + '</div>');
+        const html = pdfBtn(certs[n]?.['pdf' + i]) + linkBtn(certs[n]?.['link' + i]);
+        if (html) tr.cells[i * 3].insertAdjacentHTML('beforeend', '<div>' + html + '</div>');
       }),
     );
   });
