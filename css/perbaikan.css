@@ -13,3 +13,6 @@ body,.btn,.form-control,.form-select,.side-link,.tab-btn,.panel-body .small{font
 #toast{position:fixed;right:16px;bottom:16px;z-index:2000;display:grid;gap:8px;max-width:min(360px,90vw)}
 #toast button{background:#101f38;color:#fff;border:0;border-radius:10px;padding:12px 14px;text-align:left}
 #proses{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2000;background:#245da8;color:#fff;border-radius:30px;padding:8px 16px}
+.leaflet-tooltip.nama-kab,.leaflet-tooltip.nama-provinsi{background:none;border:0;box-shadow:none;padding:0;color:#2c3e50;font-size:12px;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.leaflet-tooltip.nama-provinsi{color:#5b2a86;font-size:14px;text-transform:uppercase}
+.leaflet-tooltip.nama-kab:before,.leaflet-tooltip.nama-provinsi:before{display:none}
