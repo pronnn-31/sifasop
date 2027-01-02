@@ -114,9 +114,18 @@ function bukaJadwalMassal() {
     const mulai = $('jmMulai').value;
     if (!mulai) return alert('Isi tanggal acuan dulu.');
     const jenis = $('jmJenis').value;
-    const baris = pilih.flatMap((set, i) => [...set].map((kode) => ({
-      id: newId(), type: jenis, station: stasiun().station, equipment: kode, period: INTERVAL[i], start: mulai, last: null, note: null,
-    })));
+    // ID berurutan agar tidak bentrok saat banyak baris dibuat sekaligus
+    const dasar = newId();
+    const unik = new Set();
+    const baris = pilih
+      .flatMap((set, i) => [...set].map((kode) => ({ kode, period: INTERVAL[i] })))
+      .filter((x) => {
+        const kunci = x.kode.toLowerCase() + '|' + x.period;
+        return !unik.has(kunci) && unik.add(kunci);
+      })
+      .map((x, n) => ({
+        id: dasar + n, type: jenis, station: stasiun().station, equipment: x.kode, period: x.period, start: mulai, last: null, note: null,
+      }));
     $('jmSimpan').disabled = true;
     try {
       await queue;
