@@ -16,3 +16,16 @@ body,.btn,.form-control,.form-select,.side-link,.tab-btn,.panel-body .small{font
 .leaflet-tooltip.nama-kab,.leaflet-tooltip.nama-provinsi{background:none;border:0;box-shadow:none;padding:0;color:#2c3e50;font-size:12px;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .leaflet-tooltip.nama-provinsi{color:#5b2a86;font-size:14px;text-transform:uppercase}
 .leaflet-tooltip.nama-kab:before,.leaflet-tooltip.nama-provinsi:before{display:none}
+
+/* tombol nonaktif */
+.btn:disabled{opacity:.55;cursor:not-allowed}
+/* judul kolom dan nama stasiun tetap terlihat */
+.table-responsive{max-height:70vh;overflow:auto}
+.table-responsive thead{position:sticky;top:0;z-index:3}
+.table-responsive thead th{background:#eef3f9}
+.dark .table-responsive thead th{background:#1b2b45}
+#page-assets td:nth-child(5),#page-assets th:nth-child(5),.certificate-register td:nth-child(2),.certificate-register thead tr:first-child th:nth-child(2){position:sticky;left:0;z-index:2;box-shadow:1px 0 0 #d8e0ea}
+#page-assets td:nth-child(5),.certificate-register td:nth-child(2){background:#fff}
+.dark #page-assets td:nth-child(5),.dark .certificate-register td:nth-child(2){background:#101f38}
+/* isian salah, muncul setelah diisi atau saat disimpan */
+.form-control:user-invalid,.form-select:user-invalid{border-color:#b4323a;box-shadow:0 0 0 2px #b4323a33}
