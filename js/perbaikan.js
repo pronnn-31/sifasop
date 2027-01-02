@@ -7,6 +7,7 @@ window.alert = (pesan) => {
   const t = document.createElement('button');
   t.textContent = pesan + '  ✕';
   t.onclick = () => t.remove();
+  [...kotakToast.children].filter((x) => x.textContent === t.textContent).forEach((x) => x.remove());
   kotakToast.append(t);
   setTimeout(() => t.remove(), 8000);
 };
@@ -14,9 +15,21 @@ window.alert = (pesan) => {
 // indikator saat menyimpan / mengunggah
 const fetchAsli = window.fetch.bind(window);
 let antre = 0;
+let terkunci = [];
+const kunciSimpan = () => {
+  document.querySelectorAll('.modal .btn-primary, dialog .btn-primary').forEach((b) => {
+    if (!b.disabled) { b.disabled = true; terkunci.push(b); }
+  });
+};
 window.fetch = async (...a) => {
   proses.hidden = ++antre < 1;
-  try { return await fetchAsli(...a); } finally { proses.hidden = --antre < 1; }
+  const tulis = !['GET', 'HEAD'].includes((a[1]?.method || 'GET').toUpperCase());
+  if (tulis) kunciSimpan();
+  try { return await fetchAsli(...a); }
+  finally {
+    proses.hidden = --antre < 1;
+    if (antre < 1) terkunci.splice(0).forEach((b) => (b.disabled = false));
+  }
 };
 
 // menu bisa dipakai keyboard, tombol Back berfungsi
@@ -41,3 +54,12 @@ document.querySelectorAll('.icon-btn').forEach((b) =>
 document.querySelector('.icon-btn[title="Notifikasi"]')?.remove();
 ['loginUser', 'loginPass'].forEach((id) =>
   document.getElementById(id).addEventListener('keydown', (e) => e.key === 'Enter' && enterApp()));
+
+// aturan isian pada form dialog (pengguna, sertifikat, dokumen)
+new MutationObserver(() => {
+  document.querySelectorAll('dialog input').forEach((i) => {
+    if (i.type === 'email' || i.name === 'full_name') i.required = true;
+    if (i.type === 'password') { i.required = true; i.minLength = 8; }
+    if (i.name.startsWith('link')) i.type = 'url';
+  });
+}).observe(document.body, { childList: true });
