@@ -1,5 +1,5 @@
 // Perubahan aset per nomor sertifikat, alasan blokir, dan data dukung
-const DRIVE_UPLOAD_URL = ''; // tempel URL Web App Apps Script (.../exec) di sini
+const DRIVE_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbxugrjqsEXsYI8CBslYlgi-f3HIrQGGNtwIG2-amEm-DnEeUT7mI3gzlmDK0HfljaSd/exec'; // tempel URL Web App Apps Script (.../exec) di sini
 
 function addChangeSertifikat() {
   if (!isAdmin()) return;
