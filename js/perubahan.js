@@ -117,6 +117,32 @@ window.addChange = addChangeSertifikat;
         sel[2].append(link);
       });
     });
+    tandaiBlokir();
     return hasil;
   };
 }
+
+// warnai merah sertifikat yang diblokir di register
+function tandaiBlokir() {
+  const terbuka = changes.filter((c) => !c.opened_at);
+  document.querySelectorAll('#page-certificates tbody tr').forEach((tr, n) => {
+    const s = certs[n];
+    if (!s || tr.cells.length < 12) return;
+    const kena = terbuka.filter((c) => c.cert_ids?.length
+      ? c.cert_ids.includes(s.id)
+      : c.station_code && (c.station_code === s.station_code ||
+          String(s.location).toLowerCase().includes(`(${c.station_code.toLowerCase()})`)));
+    if (!kena.length) return;
+    const alasan = kena.map((c) => c.reason || c.description).join('; ');
+    const merah = (i) => { tr.cells[i].classList.add('diblokir'); tr.cells[i].title = 'DIBLOKIR: ' + alasan; };
+    // seluruh lajur uji berkala pada baris ini
+    for (let i = 6; i < 12; i++) merah(i);
+    // nomor sertifikat yang dipilih, termasuk bila uji pertama
+    const nomor = kena.flatMap((c) => c.cert_numbers || []);
+    [1, 2, 3].forEach((u) => nomor.includes(s['no' + u]) && merah(u * 3));
+    tr.cells[6].insertAdjacentHTML('afterbegin', '<span class="signal sig-red d-block mb-1">DIBLOKIR</span>');
+  });
+}
+document.head.append(Object.assign(document.createElement('style'), {
+  textContent: '.certificate-register td.diblokir{background:#fde2e2;color:#8f1d24}.dark .certificate-register td.diblokir{background:#5a1f27;color:#ffd9dc}',
+}));
