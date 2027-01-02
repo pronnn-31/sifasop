@@ -215,7 +215,8 @@ function equipmentHistory(a, item, type) {
     maintenanceHistory
       .filter(
         (h) =>
-          h.station === a.station && h.equipment === item.name && h.type === type && h.approvalStatus === 'Disetujui',
+          h.station === a.station && (h.equipment === item.id ||
+            (h.equipment === item.name && ensureStationEquipment(a).filter((x) => x.name === item.name).length === 1)) && h.type === type && h.approvalStatus === 'Disetujui',
       )
       .sort((x, y) => String(y.date).localeCompare(String(x.date)))[0] || null
   );

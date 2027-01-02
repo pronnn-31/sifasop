@@ -152,12 +152,10 @@ function fillMaintenanceStations() {
 function fillEquipment(p, selected) {
   const a = stationData.find((x) => x.station === document.getElementById(p + 'Station').value),
     sel = document.getElementById(p + 'Equipment');
-  const names = a ? ensureStationEquipment(a).map((e) => e.name) : [];
-  if (selected && !names.includes(selected)) names.push(selected);
-  sel.replaceChildren(
-    new Option(names.length ? 'Pilih peralatan' : 'Belum ada peralatan di stasiun ini', ''),
-    ...names.map((n) => new Option(n, n)),
-  );
+  const items = a ? [...ensureStationEquipment(a)].sort((x, y) => x.id.localeCompare(y.id, 'id', { numeric: true })) : [];
+  const opsi = items.map((e) => new Option(`${e.id} — ${e.name}`, e.id));
+  if (selected && !items.some((e) => e.id === selected)) opsi.push(new Option(selected, selected));
+  sel.replaceChildren(new Option(opsi.length ? 'Pilih peralatan' : 'Belum ada peralatan di stasiun ini', ''), ...opsi);
   sel.value = selected || '';
 }
 
@@ -167,7 +165,7 @@ function recordForEquipment(code, index) {
   go('maintenance');
   openActivityModal();
   document.getElementById('activityStation').value = a.station;
-  fillEquipment('activity', item.name);
+  fillEquipment('activity', item.id);
 }
 
 function openActivityModal() {

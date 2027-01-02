@@ -51,7 +51,18 @@ const must = ({ data, error }) => {
 const match = (q, t, r) => TABLES[t].keys.reduce((x, k) => x.eq(k, r[k]), q);
 
 async function loadAll() {
-  const get = async (t, col) => must(await db.from(t).select('*').order(col));
+  // ambil per 1000 baris supaya data besar tidak terpotong
+  const get = async (t, col) => {
+    const semua = [];
+    for (let dari = 0; ; ) {
+      let q = db.from(t).select('*').order(col);
+      if (t === 'equipment') q = q.order('station_code');
+      const baris = must(await q.range(dari, dari + 999));
+      if (!baris.length) return semua;
+      semua.push(...baris);
+      dari += baris.length;
+    }
+  };
   const [st, eq, sc, hi, lay, logs] = await Promise.all([
     get('stations', 'no'),
     get('equipment', 'code'),

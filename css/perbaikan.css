@@ -29,3 +29,18 @@ body,.btn,.form-control,.form-select,.side-link,.tab-btn,.panel-body .small{font
 .dark #page-assets td:nth-child(5),.dark .certificate-register td:nth-child(2){background:#101f38}
 /* isian salah, muncul setelah diisi atau saat disimpan */
 .form-control:user-invalid,.form-select:user-invalid{border-color:#b4323a;box-shadow:0 0 0 2px #b4323a33}
+
+/* atur jadwal massal */
+dialog.jm{border:0;border-radius:14px;width:min(820px,96vw);max-height:90vh;overflow:auto;padding:20px 20px 0}
+.dark dialog.jm{background:#101f38;color:#e8eef7}
+.jm label{width:100%}
+#jmDaftar section{margin-top:14px}
+.jm-kode{min-width:64px;min-height:40px;border:1px solid #9fb0c7;border-radius:8px;background:transparent;color:inherit;font:600 13px 'DM Mono',monospace}
+.jm-kode small{display:block;font-size:11px;font-weight:400}
+.jm-kode.dipilih{background:#245da8;border-color:#245da8;color:#fff}
+.jm-kode:disabled{opacity:.5;border-style:dashed}
+.jm-kaki{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:14px 0;background:inherit;border-top:1px solid #d8e0ea;margin-top:16px}
+.jm-kaki span{margin-right:auto}
+dialog.jm:not([open]){display:none}
+.dark dialog.jm{background:#101f38}
+dialog.jm{background:#fff}.dark dialog.jm{background:#101f38}
