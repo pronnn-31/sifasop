@@ -44,3 +44,6 @@ dialog.jm{border:0;border-radius:14px;width:min(820px,96vw);max-height:90vh;over
 dialog.jm:not([open]){display:none}
 .dark dialog.jm{background:#101f38}
 dialog.jm{background:#fff}.dark dialog.jm{background:#101f38}
+#pbDaftar{max-height:200px;overflow:auto;border:1px solid #d8e0ea;border-radius:8px;padding:8px}
+.pb-baris{display:flex;gap:8px;padding:4px 0}
+.jm textarea,.jm input{margin-bottom:6px}

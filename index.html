@@ -139,7 +139,7 @@
  </div>
 </div>
 </section>
-<section class="page" id="page-changes"><div class="eyebrow">KONTROL PERUBAHAN</div><h1 class="page-title">Perubahan aset & pemblokiran</h1><p class="sub-title mb-4">Pengendalian dampak perubahan terhadap kewajiban uji berkala di lokasi.</p><div class="notice mb-3"><b>Aturan pemblokiran:</b> perubahan aset di suatu lokasi memblokir uji berkala seluruh aset di lokasi tersebut dengan status “DIBLOKIR – MENUNGGU EVALUASI”. Pembukaan blokir hanya dapat dilakukan pengguna berwenang setelah evaluasi selesai.</div><div class="panel"><div class="panel-head"><div class="panel-title">Daftar perubahan aset</div><button class="btn btn-primary" data-write> <i class="bi bi-plus-lg me-1"></i> Catat perubahan</button></div><div class="panel-body"><div class="empty"><i class="bi bi-shield-lock"></i><strong>Belum ada data perubahan</strong>Catatan perubahan dan daftar aset terdampak akan tampil di sini.</div></div></div></section>
+<section class="page" id="page-changes"><div class="eyebrow">KONTROL PERUBAHAN</div><h1 class="page-title">Perubahan aset & pemblokiran</h1><p class="sub-title mb-4">Pengendalian dampak perubahan terhadap kewajiban uji berkala di lokasi.</p><div class="notice mb-3"><b>Aturan pemblokiran:</b> perubahan aset memblokir uji berkala pada sertifikat yang dipilih, dengan status “DIBLOKIR – MENUNGGU EVALUASI”. Blokir dibuka oleh pengguna berwenang setelah evaluasi selesai.</div><div class="panel"><div class="panel-head"><div class="panel-title">Daftar perubahan aset</div><button class="btn btn-primary" data-write> <i class="bi bi-plus-lg me-1"></i> Catat perubahan</button></div><div class="panel-body"><div class="empty"><i class="bi bi-shield-lock"></i><strong>Belum ada data perubahan</strong>Catatan perubahan dan daftar aset terdampak akan tampil di sini.</div></div></div></section>
 <section class="page" id="page-maintenance">
  <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4"><div><div class="eyebrow">PEMANTAUAN KEANDALAN ASET</div><h1 class="page-title">Pemeriksaan & Perawatan FASOP</h1><p class="sub-title mb-0">SIFASOP mengawasi kepatuhan siklus melalui penelaahan bukti rekaman kegiatan yang disampaikan pelaksana; bukan sebagai aplikasi untuk melaksanakan pekerjaan lapangan.</p></div><div class="d-flex gap-2" id="maintenanceActions"><button class="btn btn-outline-secondary" id="scheduleAction" onclick="openScheduleModal()"><i class="bi bi-calendar-plus me-1"></i> Atur jadwal</button><button class="btn btn-primary" id="activityAction" onclick="openActivityModal()"><i class="bi bi-plus-lg me-1"></i> Input riwayat</button></div></div>
  <div class="notice mb-3"><b>Ruang lingkup pengawasan:</b> SIFASOP tidak mencatat atau menjalankan pekerjaan lapangan secara langsung. Petugas/pelaksana menyampaikan bukti rekaman; Pengawas mengevaluasi kelengkapan dan kesesuaiannya. Status siklus baru diperbarui setelah bukti dinyatakan sesuai dan disetujui.</div>
@@ -191,6 +191,7 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="js/import.js"></script>
 <script src="js/import-peralatan.js"></script>
+<script src="js/perubahan.js"></script>
 <script src="js/perbaikan.js"></script>
 <script src="js/jadwal-massal.js"></script>
 </body></html> 
