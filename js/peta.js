@@ -16,6 +16,13 @@ function buatPeta() {
     .then((d) => {
       L.geoJSON(d, { filter: (f) => f.properties.boundary === 'administrative', interactive: false,
         style: (f) => ({ color: f.properties.admin_level === '4' ? '#5b2a86' : '#34495e', weight: f.properties.admin_level === '4' ? 2.5 : 1, dashArray: '6 5', fill: false }) }).addTo(dasar);
+      const namaWilayah = L.layerGroup().addTo(peta);
+      L.geoJSON(d, { filter: (f) => f.properties.boundary === 'administrative' && !!f.properties.name }).eachLayer((l) => {
+        const teks = document.createElement('span');
+        teks.textContent = l.feature.properties.name;
+        L.tooltip({ permanent: true, direction: 'center', className: l.feature.properties.admin_level === '4' ? 'nama-provinsi' : 'nama-kab' })
+          .setLatLng(l.getBounds().getCenter()).setContent(teks).addTo(namaWilayah);
+      });
       L.geoJSON(d, { filter: (f) => !!f.properties.railway, interactive: false,
         style: (f) => ({ color: f.properties.railway === 'light_rail' ? '#245da8' : '#d7191c', weight: 3 }) }).addTo(dasar);
     })
