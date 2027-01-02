@@ -1,0 +1,15 @@
+:root{--muted:#56657a;--green:#0f7554;--red:#b4323a}
+.dark{--muted:#9aabc2}
+.dark .sig-green,.dark .sig-red{filter:brightness(1.1)}
+.sig-yellow{color:#855b0a}.sig-muted{color:#566377}.nav-caption{color:#8fa3c2}
+body,.btn,.form-control,.form-select,.side-link,.tab-btn,.panel-body .small{font-size:14px}
+.table,.certificate-register{font-size:13px}
+.panel-title{font-size:16px}
+.crumb,.sub-title,.eyebrow,.stat-label,.stat-note,.signal,.role-chip,.notice,.detail-k,.nav-caption,.brand small,.side-foot,.table thead th,.admin-action small,.admin-check small{font-size:12px}
+.admin-action b{font-size:14px}
+:focus-visible{outline:3px solid #3977d5;outline-offset:2px}
+@media(max-width:900px){.icon-btn,.btn{min-width:44px;min-height:44px}.form-control,.form-select{font-size:16px}}
+#petaKA{height:480px;border-radius:12px;z-index:0}
+#toast{position:fixed;right:16px;bottom:16px;z-index:2000;display:grid;gap:8px;max-width:min(360px,90vw)}
+#toast button{background:#101f38;color:#fff;border:0;border-radius:10px;padding:12px 14px;text-align:left}
+#proses{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2000;background:#245da8;color:#fff;border-radius:30px;padding:8px 16px}
